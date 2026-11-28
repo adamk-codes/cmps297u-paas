@@ -47,3 +47,4 @@ docker compose --profile recovery down -v   # clean up
 Kubernetes probes: readiness and liveness on `GET /healthz`. ALB health check path: `<BASE_PATH>/healthz`.
 
 Version 2 of the notes app.
+Version 3 of the notes app.
