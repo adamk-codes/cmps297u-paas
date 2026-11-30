@@ -146,7 +146,7 @@ function DeploymentsTable({ apps }: { apps: App[] }) {
                 <div className="flex gap-3">
                   <AppIconTile icon={app.icon} />
                   <div className="min-w-0">
-                    <Link to={`/apps/${app.id}`} className="font-semibold text-slate-900 hover:text-blue-700">
+                    <Link to={`/manage/${app.id}`} className="font-semibold text-slate-900 hover:text-blue-700">
                       {app.name}
                     </Link>
                     <div className="mt-1">
@@ -189,7 +189,7 @@ function DeploymentsTable({ apps }: { apps: App[] }) {
               </td>
               <td className="py-4 pr-5 pl-3 text-right">
                 <Link
-                  to={`/apps/${app.id}`}
+                  to={`/manage/${app.id}`}
                   className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 text-sm font-medium text-slate-800 shadow-xs hover:bg-slate-50"
                 >
                   Manage <ArrowRight className="size-4" />

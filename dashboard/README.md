@@ -16,7 +16,7 @@ npm run build      # type-check and build to dist/
 | `/` | Landing page |
 | `/signin` | Team sign-in (Cognito) |
 | `/apps` | All apps, health, image versions, and the **Deploy new app** workbench |
-| `/apps/:appId` | One app: URL, source, health, image history with redeploy, backups, logs |
+| `/manage/:appId` | One app: URL, source, health, image history with redeploy, backups, logs |
 | `/backups` | Backup history, manual backups, restores into a new database with a recovery URL |
 | `/settings` | Account, approved repositories, platform defaults |
 

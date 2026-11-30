@@ -188,7 +188,7 @@ export function Backups() {
                       <p className="mt-0.5 font-mono text-xs text-slate-500">{timeAgo(b.createdAt)}</p>
                     </td>
                     <td className="px-3 py-3.5">
-                      <Link to={`/apps/${b.appId}`} className="font-medium text-slate-900 hover:text-blue-700">
+                      <Link to={`/manage/${b.appId}`} className="font-medium text-slate-900 hover:text-blue-700">
                         {b.appName}
                       </Link>
                     </td>

@@ -119,7 +119,7 @@ export function Activity() {
                       {e.who ?? 'Daily schedule'}
                     </span>{' '}
                     {e.action}{' '}
-                    <Link to={`/apps/${e.appId}`} className="font-mono text-[14px] text-blue-700 hover:underline">
+                    <Link to={`/manage/${e.appId}`} className="font-mono text-[14px] text-blue-700 hover:underline">
                       {e.appId}
                     </Link>
                   </p>
