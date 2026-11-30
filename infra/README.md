@@ -37,7 +37,7 @@ automatically). Cognito emails everyone in `team_emails` a temporary password.
 
 ```bash
 infra/scripts/up.sh          # ~20-25 min: cluster, images, DBs, notes-app, API, CloudFront, dashboard
-# ... work, demo, capture evidence (docs/submission.md) ...
+# ... work and demo ...
 infra/scripts/down.sh        # ~10-15 min: removes the ALB first, then destroys the cluster stack
 ```
 
@@ -61,11 +61,10 @@ infra/scripts/down.sh        # ~10-15 min: removes the ALB first, then destroys 
 - **Encryption**: S3 (SSE-KMS + TLS-only policy), RDS storage, RDS master secret, Kubernetes Secrets (EKS
   envelope encryption), ECR, CloudTrail logs: all with the one customer-managed key (rotation on).
 - Fargate (proposal) was replaced by 2 managed c7i-flex.large nodes: simpler ALB controller/metrics-server setup and
-  no per-pod Fargate overhead for short Jobs. See `docs/decisions.md`.
+  no per-pod Fargate overhead for short Jobs.
 
 ## Status
 
-`terraform fmt`, `init` and `validate` pass for both stacks (resolved: `terraform-aws-modules/vpc` 6.8,
-`eks` 21.30, `iam` 6.11, AWS provider 6.74, Helm provider 3.3; see the committed `.terraform.lock.hcl`).
-**`plan`/`apply` have not been run yet**: that needs AWS credentials and costs money, so only on purpose.
-The Terraform registry may need a VPN from some networks.
+Both stacks are applied and destroyed with `up.sh` / `down.sh` in every work session on our AWS account (us-east-1).
+Provider versions are pinned in the committed `.terraform.lock.hcl` files. The Terraform registry may need a VPN
+from some networks.

@@ -1,6 +1,6 @@
 # Architecture
 
-Target design as of 2026-11-24. The proposal's version differs in a few places; see [decisions.md](decisions.md).
+The system as built and deployed on AWS (us-east-1).
 
 ## Components
 
