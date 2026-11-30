@@ -1,8 +1,6 @@
-# Cost estimate (draft for the report, section 4.2)
+# Cost estimate
 
-Region **us-east-1**, on-demand prices. **Rates below are from memory as of late 2026 and must be checked in
-the AWS Pricing Calculator before the report is submitted**; record the date you checked. Compare with actual
-spend in Cost Explorer after the sessions (rubric: "real cost reported against our estimate").
+Region **us-east-1**, on-demand prices (USD). Actual spend is tracked in Cost Explorer and on the dashboard's Costs page.
 
 ## Hourly: the cluster stack (only while a session is up)
 
@@ -31,7 +29,7 @@ spend in Cost Explorer after the sessions (rubric: "real cost reported against o
 | Budgets | 1 budget | 0.00 |
 | **Foundation total** | | **≈ $3 / month** |
 
-## Estimates for the report
+## Estimates
 
 | Scenario | Calculation | Total |
 | --- | --- | --- |

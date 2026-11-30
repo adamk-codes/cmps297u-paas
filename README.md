@@ -1,47 +1,86 @@
-# cmps297u-paas
+# Rebound
 
-AWS-based PaaS for application deployment, PostgreSQL setup, and verified backup and recovery.
-CMPS 297U Cloud Computing — Group 4: Ahmad Marjeh · Jason Keyrouz · Abdulrahman Kaddoura · Adam Al Khatib.
+**A small Platform as a Service on AWS that deploys a team's web apps with their own PostgreSQL database, and
+proves every backup can be restored.**
 
-A team member signs in, picks an approved GitHub repo, requests a PostgreSQL database, starts a
-deployment, gets an application URL, and can back up and restore its data — all from one dashboard.
+**Live dashboard: https://d2mwzz4cj5ikyf.cloudfront.net** (sign in with a team account; deployed apps at
+`/apps/<name>` respond while the cluster is up).
 
-## Team and task split
+CMPS 297U Cloud Computing, Group 4: Jason Keyrouz · Abdulrahman Kaddoura · Ahmad Marjeh · Adam Al Khatib.
 
-Work is split equally: each member owns one area end to end (code, evidence, part of the poster and demo) and one
-section of the report.
+## What it does
 
-| Member | Area | Owns | Report section | Demo |
-| --- | --- | --- | --- | --- |
-| Ahmad Marjeh | Infrastructure | `infra/` (Terraform: VPC, EKS, ECR, RDS, S3 + KMS, ALB controller, IRSA), `up.sh` / `down.sh`, SQS operations queue + worker | 3. AWS services used; 4.2 cost analysis | Bringing the cluster up |
-| Jason Keyrouz | CI/CD + deploy | `.github/workflows/`, `deploy/`, deploy / redeploy / delete endpoints, HPA autoscaling, `loadtest/` | 4.1 scalability analysis | Deploy, failing test blocks a release, autoscaling under load |
-| Abdulrahman Kaddoura | Data + recovery | `sample-apps/notes-app/`, `jobs/backup-restore/`, backup / restore / recovery-drill endpoints | 2. AWS architecture; recovery numbers | Backup, data loss, restore, recovery URL |
-| Adam Al Khatib | Dashboard + platform API core | `dashboard/` (Cognito sign-in, costs page), S3 + CloudFront hosting, API core (auth, operations, activity log, alerts), poster | 4.3 security analysis | Dashboard sign-in, operations, costs |
+A team member signs in to one dashboard (Amazon Cognito) and can:
 
-Shared by all four: the abstract, AI use statement, references, video, and pitch (each presents their own area).
+- **Deploy** an app from an approved GitHub repository and get a URL and a private PostgreSQL database.
+- **Release safely**: GitHub Actions tests, builds and scans every release (ECR scan; serious vulnerabilities block
+  it) and takes a safety backup before it goes live.
+- **Back up** on demand or nightly. Each backup is stored encrypted in S3 (KMS) together with the app version it
+  came from.
+- **Restore** a backup into a new database, served at a separate recovery URL and checked (row count and content)
+  before anyone relies on it.
+- **Undo a deploy**, rolling back code and data together, and run a **recovery drill** that re-tests the newest
+  backup.
+- **Scale**: each app has a Horizontal Pod Autoscaler (1 to 5 pods).
+- **Watch**: failed operations alert the team by email (SQS, CloudWatch, SNS); an activity log and a costs page
+  (Cost Explorer, AWS Budgets) are in the dashboard.
+
+## Architecture
+
+```
+Team member ──▶ CloudFront (HTTPS) ──▶ S3 (dashboard)
+                      │
+                      ▼  /api, /apps/<name>
+               Application Load Balancer
+                      │
+     ┌────────────────┴──── Amazon EKS (2 EC2 nodes, private subnets) ────┐
+     │  platform API + worker   app pods (HPA 1-5)   backup/restore Jobs  │
+     └───────────────────────────────┬──────────────────────┬────────────┘
+                                     ▼                      ▼
+                       RDS PostgreSQL (one DB +      S3 backups (KMS)
+                       login per app)
+
+GitHub Actions (OIDC) ──▶ ECR (scan on push) ──▶ rolling update on EKS
+```
+
+Everything is built with Terraform in two stacks: `infra/foundation/` (always on: KMS, S3, ECR, Cognito,
+CloudFront, SQS/SNS, CI role, budgets, CloudTrail) and `infra/cluster/` (per work session: VPC, EKS, RDS, ALB
+controller, IRSA roles). Details: [docs/architecture.md](docs/architecture.md). Cost estimate:
+[docs/cost.md](docs/cost.md).
 
 ## Repository layout
 
-| Folder | What lives there | Owner |
-| --- | --- | --- |
-| `infra/` | Terraform: `foundation/` (KMS, S3, ECR, Cognito, CloudFront, CI role, budgets, CloudTrail) and `cluster/` (VPC, EKS, ALB controller, RDS, IRSA); `scripts/up.sh`, `down.sh` | Ahmad |
-| `.github/workflows/` | CI/CD: test, build, scan, push to ECR, release | Jason |
-| `deploy/` | Generic app template (Deployment, Service, Ingress, HPA) and `deploy-app.sh` | Jason |
-| `loadtest/` | k6 load test as a Kubernetes Job + `run.sh`, which records the HPA scale-out (scalability evidence) | Jason |
-| `sample-apps/` | Sample Node.js apps (`notes-app/`: Express + Postgres, Dockerfile, docker-compose) | Abdulrahman |
-| `jobs/` | Backup and restore job image (`jobs/backup-restore/`: pg_dump to S3, restore into a new DB + verify) | Abdulrahman |
-| `dashboard/` | React dashboard (Cognito sign-in, apps, deploys, backups, costs), hosted on S3 + CloudFront | Adam |
-| `api/` | Platform API (Node + Express) | Shared: core, auth, operations, activity log, alerts (Adam); deploy endpoints (Jason); backup/restore endpoints (Abdulrahman); SQS queue + worker (Ahmad) |
-| `docs/` | Architecture, decisions, submission checklist, cost estimate, report and poster drafts | All (each writes their own section) |
+| Folder | What lives there |
+| --- | --- |
+| `infra/` | Terraform stacks and the session scripts `scripts/up.sh` / `scripts/down.sh` |
+| `.github/workflows/` | CI/CD: test, build, ECR scan, safety backup, deploy to EKS |
+| `deploy/` | Generic app template (Deployment, Service, Ingress, HPA) and the deploy scripts |
+| `api/` | Platform API (Node 20 + Express) and its Kubernetes manifest |
+| `dashboard/` | React dashboard, hosted on S3 + CloudFront |
+| `jobs/backup-restore/` | Backup, restore, provision and isolation-check jobs (pg_dump to S3, restore into a new DB) |
+| `sample-apps/notes-app/` | Sample Node.js + PostgreSQL app used for the demo (seeds 120 notes) |
+| `loadtest/` | k6 load test as a Kubernetes Job, with recorded HPA results |
+| `docs/` | Architecture and cost estimate |
 
-Folders are added as each part of the project starts. Context for contributors and coding agents: [AGENTS.md](AGENTS.md).
+## Run it on AWS
 
-## Dashboard
+Prerequisites: an AWS account and CLI credentials, Terraform, kubectl, Docker, Node 20, Git Bash on Windows.
+First-time setup of the foundation stack: [infra/README.md](infra/README.md).
 
 ```bash
-cd dashboard
-npm install
-npm run dev
+infra/scripts/up.sh     # ~20-25 min: cluster, images, databases, notes-app, API, CloudFront, dashboard
+# ... use the dashboard at the CloudFront URL it prints ...
+infra/scripts/down.sh   # ~10-15 min: destroys the per-session cluster stack
 ```
 
-See [`dashboard/README.md`](dashboard/README.md) for details.
+The cluster bills by the hour (≈ $0.38/h), so always run `down.sh` at the end of a session.
+
+## Run parts locally
+
+```bash
+cd dashboard && npm install && npm run dev                       # dashboard in mock mode
+cd sample-apps/notes-app && docker compose up --build -d         # notes-app at http://localhost:3000/apps/notes-app/
+bash jobs/backup-restore/demo-local.sh --fresh                   # full backup → data loss → restore drill
+```
+
+Tests: `npm test` in `api/` and `sample-apps/notes-app/`.

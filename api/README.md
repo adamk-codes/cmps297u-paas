@@ -1,8 +1,8 @@
 # Rebound API
 
-Node 20 + Express. This package implements the **data + recovery** half of the platform API (backups,
-restores, operations). The deploy half (apps, deploy, redeploy, logs, approved repos) can be added as more
-routes in `src/app.js` and more operation kinds in `src/operations.js` + `src/steps.js`.
+Node 20 + Express. The platform API behind the dashboard: apps (list, deploy, redeploy, undo deploy, delete, logs),
+backups, restores, recovery drills, costs and budget, and the operation history. Long-running work goes through an
+SQS queue and a worker.
 
 ```bash
 npm install
