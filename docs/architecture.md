@@ -103,9 +103,7 @@ Render-style platforms roll back code only. Rebound can also roll back the data 
 | Backup key | `backups/<app>/<timestamp>-<imageTag>.dump` | `backups/notes-app/20261124T183000Z-3f9c2ab.dump` |
 | Timestamp in keys | UTC, `YYYYMMDDTHHMMSSZ` (no `:` so it's S3/shell safe) | `20261124T183000Z` |
 
-The timestamp format and image-tag value (git short SHA vs. semver) are proposals; they must match what the CI
-pipeline produces. The dashboard mock currently uses a different key format and `*.appplatform.internal`
-host-style URLs; those are placeholders and will follow this table once the real API exists.
+The image tag is the short git commit SHA set by the CI pipeline.
 
 ## Local development (no AWS)
 
