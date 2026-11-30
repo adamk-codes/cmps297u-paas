@@ -32,14 +32,7 @@ SLOT = {
     "design-add-note": "All infrastructure is Terraform: a kept foundation stack and a per-session cluster stack.",
     # architecture
     "architecture-instructions": "One HTTPS entry point. Everything is created by Terraform; the cluster is destroyed after each session.",
-    "aws-boundary-label": "AWS CLOUD  ·  us-east-1  ·  VPC over 2 AZs: public, private and database subnets",
-    "diagram-client-prompt": "Team member in a browser",
-    "diagram-entry-prompt": "CloudFront (HTTPS) → shared ALB",
-    "diagram-compute-prompt": "EKS: API, SQS worker, apps, backup Jobs",
-    "diagram-data-prompt": "RDS PostgreSQL · S3 backups (KMS)",
-    "diagram-optional-identity-label": "Cognito · IAM roles · Secrets Manager",
-    "diagram-optional-observability-label": "CloudWatch alarms · SNS · CloudTrail · Budgets",
-    "diagram-optional-other-label": "GitHub Actions → ECR (scan gate)",
+    # the diagram itself is drawn by draw_diagram() below (the template's starter blocks are removed)
     "diagram-remove-note": "Kept between sessions: S3 backups, ECR images, Cognito users, SQS queue, CloudFront URL. Destroyed: VPC, EKS, RDS, ALB.",
     "architecture-checklist-heading": "Key flows",
     "architecture-checklist-1": "Request: browser → CloudFront → dashboard on S3, or /api and /apps → ALB → EKS pods",
@@ -92,30 +85,127 @@ def set_shape_text(xml: str, name: str, text: str) -> str:
     return xml.replace(sp, sp.replace(body, new_body), 1)
 
 
-def box(xml: str, name: str):
-    sp = re.search(r'<p:cNvPr id="\d+" name="' + re.escape(name) + r'".*?<a:off x="(\d+)" y="(\d+)"/><a:ext cx="(\d+)" cy="(\d+)"', xml, re.S)
-    return tuple(int(v) for v in sp.groups())
+IN = 914400  # EMU per inch
+NAVY, TEAL, ORANGE, GREY_LINE, TEXT, MUTED = "1F2A44", "176B78", "FF9900", "B8C7D5", "14243A", "5F6F80"
+
+# Template starter blocks replaced by the drawn diagram.
+STARTER = ["aws-boundary", "aws-boundary-label"] + [
+    f"diagram-{b}{s}" for b in ("client", "entry", "compute", "data") for s in ("", "-label", "-prompt")
+] + [f"diagram-optional-{b}{s}" for b in ("identity", "observability", "other") for s in ("", "-label")]
 
 
-def add_arrows(xml: str) -> str:
-    """Straight arrow connectors client -> entry -> compute -> data, at the vertical centre of the boxes."""
-    if 'name="flow-arrow-' in xml:
-        return xml
-    next_id = max(int(i) for i in re.findall(r'<p:cNvPr id="(\d+)"', xml)) + 1
-    chain = ["diagram-client", "diagram-entry", "diagram-compute", "diagram-data"]
-    shapes = []
-    for i, (a, b) in enumerate(zip(chain, chain[1:])):
-        ax, ay, aw, ah = box(xml, a)
-        bx, by, bw, bh = box(xml, b)
-        x1, x2, y = ax + aw + 45720, bx - 45720, ay + ah // 2
-        shapes.append(
-            f'<p:cxnSp><p:nvCxnSpPr><p:cNvPr id="{next_id + i}" name="flow-arrow-{i + 1}" descr="Request flow arrow"/>'
-            f'<p:cNvCxnSpPr/><p:nvPr/></p:nvCxnSpPr><p:spPr><a:xfrm><a:off x="{x1}" y="{y}"/><a:ext cx="{x2 - x1}" cy="0"/></a:xfrm>'
+def remove_shape(xml: str, name: str) -> str:
+    pattern = re.compile(r'<p:sp>(?:(?!</p:sp>).)*?<p:cNvPr id="\d+" name="' + re.escape(name) + r'".*?</p:sp>', re.S)
+    xml, n = pattern.subn("", xml, count=1)
+    if not n:
+        raise SystemExit(f"shape not found: {name}")
+    return xml
+
+
+class Drawing:
+    def __init__(self, first_id: int):
+        self.id, self.parts = first_id, []
+
+    def _next(self) -> int:
+        self.id += 1
+        return self.id
+
+    def rect(self, name, x, y, w, h, fill="FFFFFF", line=GREY_LINE, lw=1.5, dash=None, lines=(), anchor="ctr",
+             align="ctr", radius=6000):
+        """Rounded box at (x, y, w, h) inches. lines: [(text, pt, bold, colour)], one paragraph each."""
+        ln = (f'<a:ln w="{int(lw * 12700)}"><a:solidFill><a:srgbClr val="{line}"/></a:solidFill>'
+              + (f'<a:prstDash val="{dash}"/>' if dash else "") + "</a:ln>") if line else "<a:ln><a:noFill/></a:ln>"
+        paras = "".join(
+            f'<a:p><a:pPr algn="{align}"/><a:r><a:rPr lang="en-US" sz="{int(pt * 100)}" b="{int(bold)}" dirty="0">'
+            f'<a:solidFill><a:srgbClr val="{col}"/></a:solidFill><a:latin typeface="Arial"/><a:cs typeface="Arial"/>'
+            f'</a:rPr><a:t>{escape(t)}</a:t></a:r></a:p>' for t, pt, bold, col in lines
+        ) or '<a:p><a:endParaRPr lang="en-US"/></a:p>'
+        ins = int(0.08 * IN)
+        self.parts.append(
+            f'<p:sp><p:nvSpPr><p:cNvPr id="{self._next()}" name="dg-{name}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>'
+            f'<p:spPr><a:xfrm><a:off x="{int(x * IN)}" y="{int(y * IN)}"/><a:ext cx="{int(w * IN)}" cy="{int(h * IN)}"/></a:xfrm>'
+            f'<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val {radius}"/></a:avLst></a:prstGeom>'
+            + (f'<a:solidFill><a:srgbClr val="{fill}"/></a:solidFill>' if fill else "<a:noFill/>") + ln +
+            f'</p:spPr><p:txBody><a:bodyPr wrap="square" lIns="{ins}" tIns="{ins}" rIns="{ins}" bIns="{ins}" anchor="{anchor}">'
+            f'<a:noAutofit/></a:bodyPr><a:lstStyle/>{paras}</p:txBody></p:sp>'
+        )
+
+    def node(self, name, x, y, w, h, title, role, line):
+        self.rect(name, x, y, w, h, line=line, lw=2.25, lines=[(title, 18, True, TEXT)] + ([(role, 15, False, MUTED)] if role else []))
+
+    def label(self, name, x, y, w, text, pt=15, col=MUTED, align="l"):
+        self.rect(name, x, y, w, 0.4, fill=None, line=None, lines=[(text, pt, True, col)], align=align, anchor="t")
+
+    def arrow(self, name, x1, y1, x2, y2):
+        flip = (' flipH="1"' if x2 < x1 else "") + (' flipV="1"' if y2 < y1 else "")
+        self.parts.append(
+            f'<p:cxnSp><p:nvCxnSpPr><p:cNvPr id="{self._next()}" name="dg-{name}"/><p:cNvCxnSpPr/><p:nvPr/></p:nvCxnSpPr>'
+            f'<p:spPr><a:xfrm{flip}><a:off x="{int(min(x1, x2) * IN)}" y="{int(min(y1, y2) * IN)}"/>'
+            f'<a:ext cx="{int(abs(x2 - x1) * IN)}" cy="{int(abs(y2 - y1) * IN)}"/></a:xfrm>'
             '<a:prstGeom prst="straightConnector1"><a:avLst/></a:prstGeom>'
-            '<a:ln w="38100"><a:solidFill><a:srgbClr val="1F2A44"/></a:solidFill>'
+            f'<a:ln w="31750"><a:solidFill><a:srgbClr val="{NAVY}"/></a:solidFill>'
             '<a:tailEnd type="triangle" w="med" len="med"/></a:ln></p:spPr></p:cxnSp>'
         )
-    return xml.replace("</p:spTree>", "".join(shapes) + "</p:spTree>", 1)
+
+
+def draw_diagram(xml: str) -> str:
+    """The architecture as built, inside the template's architecture-frame (x 10.7-25.3 in, y 5.5-19.7 in)."""
+    if 'name="dg-' in xml:
+        return xml
+    for name in STARTER:
+        xml = remove_shape(xml, name)
+    d = Drawing(max(int(i) for i in re.findall(r'<p:cNvPr id="(\d+)"', xml)))
+    row, rh = 7.55, 1.3  # main request row: top, height
+    mid = row + rh / 2
+
+    # Outside AWS
+    d.node("users", 11.0, row, 2.0, rh, "Users", "browser", GREY_LINE)
+    d.node("github", 11.0, 12.25, 2.0, rh, "GitHub Actions", "CI/CD", GREY_LINE)
+
+    # AWS boundary
+    d.rect("aws", 13.4, 5.75, 11.6, 8.2, fill="EEF4F9", line="8DA9C2", radius=1500)
+    d.label("aws-label", 13.65, 5.88, 6.0, "AWS CLOUD  ·  us-east-1", pt=17, col="213A57")
+
+    # Edge + identity column (global services, outside the VPC)
+    d.node("cloudfront", 13.7, row, 2.2, rh, "CloudFront", "HTTPS", ORANGE)
+    d.node("s3-web", 13.7, 9.25, 2.2, 1.1, "S3", "dashboard", GREY_LINE)
+    d.node("cognito", 13.7, 10.6, 2.2, 1.1, "Cognito", "sign-in", GREY_LINE)
+
+    # VPC with three subnet columns
+    d.rect("vpc", 16.3, 6.35, 8.45, 5.4, line="8DA9C2", lw=1.5, dash="dash", radius=1500)
+    d.label("vpc-label", 16.5, 6.45, 4.0, "VPC  ·  2 AZs", pt=15, col="213A57")
+    for name, x, w, text in (("public", 16.45, 2.0, "PUBLIC"), ("private", 18.55, 4.0, "PRIVATE"), ("db", 22.65, 1.95, "DATABASE")):
+        d.rect(f"subnet-{name}", x, 6.95, w, 4.65, fill="F4F7FA", line=None, radius=2500)
+        d.label(f"subnet-{name}-label", x, 7.0, w, text, pt=13, align="ctr")
+    d.node("alb", 16.6, row, 1.7, rh, "ALB", "path routing", ORANGE)
+    d.node("rds", 22.75, row, 1.75, rh, "RDS", "PostgreSQL", NAVY)
+
+    # EKS cluster with its workloads
+    d.rect("eks", 18.7, 7.45, 3.7, 4.0, line=TEAL, lw=2.25, radius=3000)
+    d.label("eks-label", 18.7, 7.55, 3.7, "EKS  ·  2 nodes", pt=17, col=TEXT, align="ctr")
+    pods = [("Platform API", 0, 0), ("Worker", 1, 0), ("Apps + HPA", 0, 1), ("Backup / restore Jobs", 1, 1)]
+    for text, cx, cy in pods:
+        d.rect(f"pod-{cx}{cy}", 18.85 + cx * 1.75, 8.2 + cy * 1.55, 1.6, 1.35, fill="E6F1F3", line=None,
+               lines=[(text, 15, True, TEAL)], radius=8000)
+
+    # Supporting services, outside the VPC
+    chips = [("ECR", "images"), ("Secrets Manager · KMS", "keys"), ("CloudWatch · SNS", "alerts"),
+             ("SQS", "job queue"), ("S3", "backups"), ("CloudTrail · Budgets", "audit, cost")]
+    for i, (title, role) in enumerate(chips):
+        line = NAVY if title == "S3" else TEAL if title == "SQS" else GREY_LINE
+        d.rect(f"svc-{i}", 13.7 + i * 1.86, 12.15, 1.74, 1.5, line=line, lw=2.25 if line != GREY_LINE else 1.5,
+               lines=[(t, 15, True, TEXT) for t in title.split(" · ")] + [(role, 14, False, MUTED)])
+
+    # Arrows: request path, dashboard, data, release
+    d.arrow("a-users-cf", 13.05, mid, 13.65, mid)
+    d.arrow("a-cf-alb", 15.95, mid, 16.55, mid)
+    d.arrow("a-cf-s3", 14.8, row + rh + 0.03, 14.8, 9.2)
+    d.arrow("a-alb-eks", 18.35, mid, 18.65, mid)
+    d.arrow("a-eks-rds", 22.45, mid, 22.7, mid)
+    d.arrow("a-eks-sqs", 20.12, 11.5, 20.12, 12.1)
+    d.arrow("a-eks-s3", 21.98, 11.5, 21.98, 12.1)
+    d.arrow("a-gh-ecr", 13.05, 12.9, 13.65, 12.9)
+    return xml.replace("</p:spTree>", "".join(d.parts) + "</p:spTree>", 1)
 
 
 def main(root: str) -> None:
@@ -123,7 +213,7 @@ def main(root: str) -> None:
     xml = open(path, encoding="utf8").read()
     for name, text in SLOT.items():
         xml = set_shape_text(xml, name, text)
-    xml = add_arrows(xml)
+    xml = draw_diagram(xml)
     open(path, "w", encoding="utf8", newline="").write(xml)
     print(f"filled {len(SLOT)} shapes")
 
