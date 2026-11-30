@@ -192,7 +192,7 @@ export function DeployModal({
                   Close
                 </Button>
                 {op?.status === 'succeeded' && (
-                  <Button onClick={() => navigate(`/apps/${op.appId}`)}>
+                  <Button onClick={() => navigate(`/manage/${op.appId}`)}>
                     View app <ArrowRight className="size-4" />
                   </Button>
                 )}

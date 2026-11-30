@@ -48,6 +48,8 @@ function ClusterStatus() {
 }
 
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
+  // An app's manage page is /manage/:appId, not /apps/..., because the load balancer sends /apps/<name> to the app itself.
+  const onManagePage = useLocation().pathname.startsWith('/manage/')
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-16 items-center px-4">
@@ -69,7 +71,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             className={({ isActive }) =>
               cx(
                 'flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] transition-colors',
-                isActive ? 'bg-indigo-100 font-medium text-blue-700' : 'text-slate-700 hover:bg-slate-100',
+                isActive || (to === '/apps' && onManagePage) ? 'bg-indigo-100 font-medium text-blue-700' : 'text-slate-700 hover:bg-slate-100',
               )
             }
           >

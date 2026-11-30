@@ -45,7 +45,7 @@ export default function App() {
             }
           >
             <Route path="/apps" element={<Apps />} />
-            <Route path="/apps/:appId" element={<AppDetail />} />
+            <Route path="/manage/:appId" element={<AppDetail />} />
             <Route path="/backups" element={<Backups />} />
             <Route path="/activity" element={<Activity />} />
             <Route path="/costs" element={<Costs />} />
