@@ -3,6 +3,9 @@
 **A small Platform as a Service on AWS that deploys a team's web apps with their own PostgreSQL database, and
 proves every backup can be restored.**
 
+**Live dashboard: https://d2mwzz4cj5ikyf.cloudfront.net** (sign in with a team account; deployed apps at
+`/apps/<name>` respond while the cluster is up).
+
 CMPS 297U Cloud Computing, Group 4: Jason Keyrouz · Abdulrahman Kaddoura · Ahmad Marjeh · Adam Al Khatib.
 
 ## What it does
